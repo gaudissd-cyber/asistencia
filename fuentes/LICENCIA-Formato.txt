@@ -1,0 +1,3 @@
+formato-regular.ttf y formato-bold.ttf son versiones reducidas y renombradas de Carlito.
+Copyright (c) 2010-2013 by tyPoland Lukasz Dziedzic with Reserved Font Name "Carlito".
+Se distribuyen con la SIL Open Font License 1.1 (el texto completo está en LICENCIA-Figtree.txt).

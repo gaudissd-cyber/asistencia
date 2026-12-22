@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="theme-color" content="#003f68">
+<title>Panel de asistencia</title>
+<link rel="icon" href="img/logo.png">
+<link rel="stylesheet" href="css/estilos.css">
+</head>
+<body class="panel">
+<header class="cabecera">
+  <img class="escudo" src="img/logo.png" alt="Alcaldía de Santa Marta" width="560" height="374">
+  <h1>Asistencia y actas</h1>
+  <button type="button" id="abrirMenu" aria-expanded="false" aria-controls="menu" hidden><span id="seccionActual">Reuniones</span><i data-icono="flecha"></i></button>
+</header>
+
+<div class="cuerpo">
+  <nav id="menu" aria-label="Secciones" hidden>
+    <button type="button" data-ver="reuniones"><i data-icono="agenda"></i><span>Reuniones<small>Enlaces, QR y estado</small></span></button>
+    <button type="button" data-ver="nueva"><i data-icono="mas"></i><span>Nueva reunión<small>Genera el enlace de asistencia</small></span></button>
+    <button type="button" data-ver="acta"><i data-icono="acta"></i><span>Acta con IA<small>De la transcripción al acta</small></span></button>
+    <button type="button" data-ver="descargas"><i data-icono="bajar"></i><span>Descargas<small>Acta y asistencia</small></span></button>
+    <button type="button" data-ver="consolidado"><i data-icono="tabla"></i><span>Consolidado<small>Todos los asistentes en Excel</small></span></button>
+    <button type="button" id="salir"><i data-icono="salir"></i><span>Salir</span></button>
+  </nav>
+
+  <main>
+    <form id="ingreso" class="acceso" novalidate hidden>
+      <h2>Entrar al panel</h2>
+      <label>Contraseña <input type="password" name="clave" autocomplete="current-password" required></label>
+      <button class="principal">Entrar</button>
+    </form>
+
+    <form id="codigo" class="acceso" novalidate hidden>
+      <h2>Código de verificación</h2>
+      <p>Enviamos un código de 6 dígitos al correo del administrador. Vence en 10 minutos.</p>
+      <label>Código <input name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></label>
+      <label class="casilla"><input type="checkbox" name="recordar"><span>Recordar este equipo. No lo marque en equipos compartidos.</span></label>
+      <button class="principal">Entrar</button>
+      <button type="button" id="volver" class="enlace">Volver</button>
+    </form>
+
+    <form id="activacion" class="acceso" novalidate hidden>
+      <h2>Crear contraseña</h2>
+      <p>Use el código que apareció al ejecutar «configurar» en Apps Script.</p>
+      <label>Código de activación <input name="codigo" autocomplete="off" required></label>
+      <label>Contraseña nueva <input type="password" name="clave" autocomplete="new-password" aria-describedby="regla" required></label>
+      <small id="regla">Mínimo 8 caracteres. No use la cédula, la fecha de nacimiento ni «12345678».</small>
+      <label>Repita la contraseña <input type="password" name="clave2" autocomplete="new-password" required></label>
+      <button class="principal">Guardar contraseña</button>
+    </form>
+
+    <div id="panel" hidden>
+      <section id="reuniones">
+        <div class="titular"><h2>Reuniones</h2><button type="button" class="principal" data-ir="nueva"><i data-icono="mas"></i>Nueva reunión</button></div>
+        <p id="cifras" class="cifras"></p>
+        <label id="buscador" class="buscador" hidden><i data-icono="buscar"></i><input type="search" id="buscar" placeholder="Buscar por tema, responsable o lugar" aria-label="Buscar reuniones"></label>
+        <div id="lista"></div>
+      </section>
+
+      <section id="nueva" hidden>
+        <h2>Nueva reunión o capacitación</h2>
+        <form id="formNueva" novalidate></form>
+      </section>
+
+      <section id="acta" hidden>
+        <h2>Acta con IA</h2>
+        <div class="rejilla" role="radiogroup" aria-label="Origen del acta">
+          <label class="tarjeta"><input type="radio" name="modoActa" value="con" checked><i data-icono="personas"></i><span><strong>Tengo lista</strong><small>Usa una reunión creada aquí</small></span></label>
+          <label class="tarjeta"><input type="radio" name="modoActa" value="sin"><i data-icono="acta"></i><span><strong>No tengo lista</strong><small>La IA toma los datos de la transcripción</small></span></label>
+        </div>
+        <label class="elegir" id="cajaElegirActa">Reunión <select id="elegirActa"></select></label>
+        <div id="pasosActa" hidden>
+          <ol class="pasos">
+            <li id="paso1" class="paso">
+              <h3>Copie el prompt</h3>
+              <p id="textoPrompt"></p>
+              <details id="cajaTranscripcion">
+                <summary><i data-icono="mas"></i>Incluir la transcripción aquí (opcional)</summary>
+                <label>Texto de la reunión
+                  <textarea id="transcripcion" rows="7" maxlength="800000" spellcheck="false"></textarea></label>
+                <label class="archivo secundario"><i data-icono="acta"></i>Cargar archivo .txt, .vtt o .srt<input type="file" id="archivo" accept=".txt,.vtt,.srt"></label>
+              </details>
+              <p id="ayudaPrompt" class="nota"></p>
+              <div class="acciones">
+                <button type="button" id="copiarInstruccion" class="principal"><i data-icono="copiar"></i>Copiar prompt</button>
+                <span class="ias">Abrir <a href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Claude</a>
+                  <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT</a>
+                  <a href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">Gemini</a></span>
+              </div>
+              <details><summary><i data-icono="ojo"></i>Ver el prompt</summary><textarea id="verPrompt" rows="10" readonly aria-label="Prompt para la IA"></textarea></details>
+            </li>
+            <li id="paso2" class="paso">
+              <h3>Pegue la respuesta de la IA</h3>
+              <p>Péguela completa. El acta se organiza sola en el formato.</p>
+              <textarea id="respuesta" rows="5" spellcheck="false" aria-label="Respuesta de la IA" placeholder="Pegue aquí toda la respuesta"></textarea>
+              <button type="button" id="usarRespuesta" class="secundario"><i data-icono="pegar"></i>Organizar acta</button>
+            </li>
+            <li id="paso3" class="paso">
+              <h3>Revise el acta</h3>
+              <p id="sinActa">Aquí aparecerá el acta organizada.</p>
+              <div id="revision" hidden>
+                <div class="opciones">
+                  <p id="sinLista" class="nota" hidden>No hay asistentes registrados: el apartado de convocados sale en blanco.</p>
+                  <label class="interruptor" id="cajaIncluir"><input type="checkbox" id="incluir" role="switch"><span class="riel"></span><span><strong>Incluir a los asistentes registrados</strong><small id="cuantos"></small></span></label>
+                  <label>¿Quién preside la reunión? <select id="preside"></select></label>
+                  <label id="cajaOtra" hidden>Nombre de quien preside <input id="presideOtra" maxlength="150"></label>
+                </div>
+                <p id="notaActa" class="aviso alerta" hidden></p>
+                <article id="vista" class="papel" aria-label="Vista previa del acta"></article>
+                <details id="edicion">
+                  <summary><i data-icono="editar"></i>Editar el acta</summary>
+                  <form id="borrador" novalidate>
+                    <div class="rejilla" id="datosSueltos">
+                      <label class="ancho">Actividad o tema <input name="actividad" maxlength="200"></label>
+                      <label>Responsable <input name="responsable" maxlength="150"></label>
+                      <label>Lugar <input name="lugar" maxlength="150"></label>
+                      <label class="ancho">Fecha <input type="date" name="fecha"></label>
+                      <label class="medio">Hora inicial <input type="time" name="horaInicial"></label>
+                      <label class="medio">Hora final <input type="time" name="horaFinal"></label>
+                    </div>
+                    <div class="rejilla">
+                      <label>Dependencia <input name="dependencia" maxlength="120"></label>
+                      <label>Acta No. <input name="numero" maxlength="40"></label>
+                      <label class="ancho">Objetivo <textarea name="objetivo" rows="3" maxlength="5000"></textarea></label>
+                      <label class="ancho">Orden del día, un tema por línea <textarea name="orden" rows="4" maxlength="10000"></textarea></label>
+                      <label class="ancho">Desarrollo <textarea name="desarrollo" rows="14" maxlength="45000"></textarea><small>Las líneas que empiezan por «TEMA:» salen como subtítulos.</small></label>
+                    </div>
+                    <fieldset class="filas"><legend>Compromisos</legend><div id="compromisos"></div><button type="button" id="masCompromiso" class="enlace"><i data-icono="mas"></i>Agregar compromiso</button></fieldset>
+                    <fieldset class="filas"><legend>Otros convocados</legend><p>Personas citadas que no están en el registro de asistencia.</p><div id="otros"></div><button type="button" id="masOtro" class="enlace"><i data-icono="mas"></i>Agregar persona</button></fieldset>
+                  </form>
+                </details>
+              </div>
+            </li>
+            <li id="paso4" class="paso">
+              <h3>Verifique y guarde</h3>
+              <p id="sinVerificar">Aquí se listan los datos por confirmar y la redacción que conviene ajustar.</p>
+              <div id="verificacion" hidden>
+                <p id="balance" class="aviso" role="status"></p>
+                <div id="pendientes" class="fichero"></div>
+                <details id="cajaSugerencias"><summary><i data-icono="editar"></i><span id="tituloSugerencias"></span></summary><div id="sugerencias" class="fichero"></div></details>
+                <details id="cajaAjuste"><summary><i data-icono="pegar"></i>Ajustar la redacción con IA</summary>
+                  <div class="ajuste">
+                    <label>¿Qué quiere cambiar? <textarea id="pedido" rows="2" maxlength="1500" placeholder="Por ejemplo: resumir el segundo tema"></textarea></label>
+                    <div class="fichas" role="group" aria-label="Pedidos frecuentes"><button type="button" data-pedido="Usa un tono más formal.">Más formal</button><button type="button" data-pedido="Hazla más breve, sin perder decisiones ni cifras.">Más breve</button><button type="button" data-pedido="Corrige ortografía, puntuación y concordancia.">Corregir ortografía</button></div>
+                    <button type="button" id="copiarAjuste" class="secundario"><i data-icono="copiar"></i>Copiar prompt de ajuste</button>
+                    <label>Respuesta de la IA <textarea id="respuestaAjuste" rows="4" spellcheck="false" placeholder="Pegue aquí el acta ajustada"></textarea></label>
+                    <button type="button" id="usarAjuste" class="secundario"><i data-icono="chulo"></i>Aplicar ajuste</button>
+                  </div>
+                </details>
+                <button type="button" id="deshacer" class="enlace" hidden>Deshacer el último reemplazo de la IA</button>
+                <div class="acciones fijas">
+                  <button type="button" id="guardarActa" class="principal"><i data-icono="chulo"></i>Guardar e ir a descargas</button>
+                  <button type="button" id="guardarBorrador" class="secundario">Guardar</button>
+                </div>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section id="descargas" hidden>
+        <h2>Descargas</h2>
+        <label class="elegir">Reunión <select id="elegir"></select></label>
+        <div id="opcionesDescarga" hidden>
+          <ul id="estadoDescarga" class="requisitos"></ul>
+          <article class="conjunto">
+            <div class="hojas" aria-hidden="true"><span></span><span></span></div>
+            <div><h3>Acta y asistencia en un solo archivo</h3><p id="textoConjunto">Primero el acta y al final el registro de asistencia.</p></div>
+            <div class="acciones">
+              <button type="button" class="principal" data-baja="todo-pdf"><i data-icono="bajar"></i>PDF</button>
+              <button type="button" class="principal" data-baja="todo-excel"><i data-icono="bajar"></i>Excel</button>
+            </div>
+          </article>
+          <div class="sueltos">
+            <article><h3>Solo el acta</h3><p>ME-SIG-F-001</p><div class="acciones">
+              <button type="button" class="secundario" data-baja="acta-word">Word</button><button type="button" class="secundario" data-baja="acta-pdf">PDF</button></div></article>
+            <article><h3>Solo la asistencia</h3><p id="textoLista">ME-SIG-F-002</p><div class="acciones">
+              <button type="button" class="secundario" data-baja="lista-word">Word</button><button type="button" class="secundario" data-baja="lista-pdf">PDF</button></div></article>
+          </div>
+          <details id="cajaDatos"><summary><i data-icono="editar"></i>Corregir los datos de la reunión</summary><form id="datosReunion" novalidate></form></details>
+        </div>
+      </section>
+
+      <section id="consolidado" hidden>
+        <h2>Consolidado de asistentes</h2>
+        <p>Un Excel con una fila por cada persona registrada en las reuniones del periodo.</p>
+        <form id="filtros" novalidate>
+          <div class="fichas" role="group" aria-label="Periodo"><button type="button" data-periodo="todo">Todo</button><button type="button" data-periodo="mes">Este mes</button><button type="button" data-periodo="anio">Este año</button></div>
+          <div class="rejilla"><label class="medio">Desde <input type="date" name="desde"></label><label class="medio">Hasta <input type="date" name="hasta"></label></div>
+          <button class="principal"><i data-icono="bajar"></i>Descargar Excel</button>
+        </form>
+      </section>
+    </div>
+  </main>
+</div>
+
+<dialog id="ventana" aria-labelledby="tituloVentana"><div id="contenidoVentana"></div></dialog>
+<p id="aviso" class="aviso flotante" role="alert" hidden></p>
+<script src="lib/jszip.min.js"></script>
+<script src="lib/jspdf.umd.min.js"></script>
+<script src="lib/qrcode.js"></script>
+<script src="js/config.js"></script>
+<script src="js/iconos.js"></script>
+<script src="js/comun.js"></script>
+<script src="js/formato.js"></script>
+<script src="js/acta.js"></script>
+<script src="js/pdf.js"></script>
+<script src="js/excel.js"></script>
+<script src="js/panel.js"></script>
+<script src="js/panel-acta.js"></script>
+<script src="js/panel-descargas.js"></script>
+</body>
+</html>

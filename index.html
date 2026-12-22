@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#003f68">
+<title>Registro de asistencia</title>
+<link rel="icon" href="img/logo.png">
+<link rel="stylesheet" href="css/estilos.css">
+</head>
+<body class="publico">
+<header class="cabecera">
+  <img class="escudo" src="img/logo.png" alt="Alcaldía de Santa Marta" width="560" height="374">
+  <h1>Registro de asistencia</h1>
+</header>
+<main>
+  <section id="reunion" class="invitacion" hidden></section>
+  <p id="estado" class="aviso info" role="status">Cargando la reunión…</p>
+
+  <form id="formulario" novalidate hidden>
+    <div class="avance"><span id="barra"></span><p id="conteo" aria-live="polite"></p></div>
+    <fieldset class="grupo">
+      <legend><i data-icono="persona"></i>Quién es usted</legend>
+      <div class="rejilla">
+        <label class="ancho">Nombre y apellidos
+          <input name="nombre" autocomplete="name" maxlength="120" minlength="5" required></label>
+        <label class="ancho">No. de documento
+          <input name="documento" autocomplete="off" maxlength="20" minlength="4" pattern="[A-Za-z0-9 .\-]+" required></label>
+      </div>
+    </fieldset>
+    <fieldset class="grupo">
+      <legend><i data-icono="trabajo"></i>Dónde trabaja</legend>
+      <div class="rejilla">
+        <div class="ancho tres" role="radiogroup" aria-label="Tipo de vinculación">
+          <label class="tarjeta"><input type="radio" name="vinculacion" value="Planta" required><span>Planta</span></label>
+          <label class="tarjeta"><input type="radio" name="vinculacion" value="Contratista"><span>Contratista</span></label>
+          <label class="tarjeta"><input type="radio" name="vinculacion" value="Externo"><span>Externo</span></label>
+        </div>
+        <label class="ancho">Entidad
+          <input name="entidad" autocomplete="organization" maxlength="120" minlength="2" required></label>
+        <label>Dependencia
+          <input name="dependencia" maxlength="120" minlength="2" required></label>
+        <label>Cargo
+          <input name="cargo" autocomplete="organization-title" maxlength="120" minlength="2" required></label>
+      </div>
+    </fieldset>
+    <fieldset class="grupo">
+      <legend><i data-icono="contacto"></i>Cómo contactarle</legend>
+      <div class="rejilla">
+        <label>Teléfono o celular
+          <input name="telefono" type="tel" autocomplete="tel" maxlength="25" minlength="7" pattern="\+?[0-9 \(\)\-]+" required></label>
+        <label>E-mail
+          <input name="email" type="email" autocomplete="email" maxlength="120" required></label>
+      </div>
+      <label class="trampa" aria-hidden="true">Sitio web <input name="sitioWeb" tabindex="-1" autocomplete="off"></label>
+    </fieldset>
+    <fieldset id="zonaFirma" class="grupo" hidden>
+      <legend><i data-icono="firma"></i>Su firma</legend>
+      <div class="lienzo"><canvas id="firma" tabindex="0" aria-label="Espacio para firmar con el dedo o el mouse"></canvas><span id="guiaFirma">Firme aquí con el dedo o el mouse</span></div>
+      <button type="button" id="borrarFirma" class="enlace">Borrar y firmar de nuevo</button>
+    </fieldset>
+
+    <label class="casilla"><input type="checkbox" name="autoriza" required>
+      <span>Autorizo el tratamiento de mis datos personales para registrar y soportar mi asistencia a esta actividad, conforme a la Ley 1581 de 2012. Puedo solicitar consultarlos, corregirlos o suprimirlos.
+        <a id="politica" target="_blank" rel="noopener noreferrer" hidden>Ver la política de tratamiento de datos</a></span></label>
+    <p id="error" class="aviso error" role="alert" hidden></p>
+    <button id="enviar" class="principal" type="submit">Registrar asistencia</button>
+  </form>
+
+  <section id="listo" class="listo" hidden tabindex="-1">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><path d="M19 33l9 9 18-19"/></svg>
+    <h2>Asistencia registrada</h2>
+    <p id="resumen"></p>
+    <button type="button" id="otra" class="secundario">Registrar a otra persona</button>
+  </section>
+</main>
+<footer><a href="panel.html" rel="nofollow">ME-SIG-F-002</a></footer>
+<script src="js/config.js"></script>
+<script src="js/iconos.js"></script>
+<script src="js/comun.js"></script>
+<script src="js/formulario.js"></script>
+</body>
+</html>
