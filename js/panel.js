@@ -35,7 +35,7 @@ function cerrarSesion() {
 }
 /** Llamadas del panel: si la sesión venció, vuelve al ingreso. */
 async function privada(accion, datos) {
-  try { return await api(accion, { ...datos, sesion }, ['crear', 'reabrir'].includes(accion) ? 0 : 2); }
+  try { return await api(accion, { ...datos, sesion }, ['crear', 'reabrir', 'eliminar'].includes(accion) ? 0 : 2); }
   catch (e) { if (e.codigo === 'sesion') { cerrarSesion(); await pedirIngreso(); } throw e; }
 }
 function alEnviar(id, texto, tarea) {
@@ -189,7 +189,9 @@ function pintarLista() {
     const x = e.currentTarget; aviso(''); try { await conBoton(x, avance, tarea); } catch (y) { aviso(y.message); }
   });
   const ir = (s, id) => { reunionActiva = id; seccion(s); };
-  $('lista').replaceChildren(...ver.map(r => el('article', { class: 'reunion ' + r.estado }, hojaFecha(r.fecha),
+  const mas = r => el('details', { class: 'mas' }, el('summary', { 'aria-label': 'Más opciones de ' + r.actividad }, icono('opciones')),
+    el('div', {}, boton('editar', 'Editar datos', () => editarReunion(r)), boton('borrar', 'Eliminar', () => eliminarReunion(r))));
+  $('lista').replaceChildren(...ver.map(r => el('article', { class: 'reunion ' + r.estado }, hojaFecha(r.fecha), mas(r),
     el('div', { class: 'detalle' }, el('h3', {}, r.actividad),
       el('p', { class: 'datos' }, horario(r) ? dato('reloj', horario(r)) : null, r.lugar ? dato(r.modalidad === 'Virtual' && !r.sinRegistro ? 'video' : 'lugar', r.lugar) : null, r.sinRegistro ? null : dato('personas', `${r.asistentes} ${r.asistentes === 1 ? 'asistente' : 'asistentes'}`), r.acta ? dato('acta', 'Acta guardada') : null),
       el('p', { class: 'estado' }, r.sinRegistro ? 'Solo acta, sin lista de asistencia' : ESTADOS[r.estado])),
@@ -206,6 +208,59 @@ function pintarLista() {
     if (reuniones.some(r => r.id === antes)) s.value = antes;
   }
 }
+document.addEventListener('click', e => { for (const d of document.querySelectorAll('.mas[open]')) if (!d.contains(e.target) || e.target.closest('.mas > div')) d.open = false; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') for (const d of document.querySelectorAll('.mas[open]')) d.open = false; });
+
+/* ---------- Editar y eliminar ---------- */
+const cierreVentana = () => el('button', { type: 'button', class: 'cerrarVentana', 'aria-label': 'Cerrar', onclick: () => $('ventana').close() }, icono('quitar'));
+/** Vuelve a cargar y actualiza el acta abierta si es de esa reunión. */
+async function trasCambiar(id) { await cargar(); if (id === actaAbierta()) refrescarActa(); }
+
+function editarReunion(r) {
+  if (r.sinRegistro) { reunionActiva = r.id; seccion('acta'); $('edicion').open = true; return aviso('Los datos de esta reunión están en «Editar el acta».', 'info'); }
+  const f = el('form', { novalidate: true, class: 'enVentana' });
+  camposReunion(f, r, 'Guardar cambios');
+  f.addEventListener('submit', async e => {
+    e.preventDefault(); aviso('');
+    try {
+      const d = leerReunion(f);
+      await conBoton(f.querySelector('button.principal'), 'Guardando', async () => { await privada('editar', { ...d, id: r.id }); await trasCambiar(r.id); });
+      $('ventana').close(); aviso('Reunión actualizada.', 'exito');
+    } catch (x) { fallaVentana(f, x); }
+  });
+  $('contenidoVentana').replaceChildren(cierreVentana(), el('h2', { id: 'tituloVentana' }, 'Editar reunión'), r.asistentes ? el('p', { class: 'nota' }, 'La modalidad no se puede cambiar porque ya hay personas registradas.') : '', f);
+  $('ventana').showModal();
+}
+
+function eliminarReunion(r) {
+  const n = r.asistentes, grave = n > 0 || r.acta, pierde = [n ? `${n === 1 ? '1 asistente registrado' : `${n} asistentes registrados`}${r.modalidad === 'Presencial' ? ' con su firma' : ''}` : '', r.acta ? 'el acta y su transcripción' : ''].filter(Boolean);
+  const campo = el('input', { autocomplete: 'off', autocapitalize: 'characters' });
+  const borrar = el('button', { type: 'button', class: 'peligro', disabled: grave, onclick: async () => {
+    aviso('');
+    try {
+      await conBoton(borrar, 'Eliminando', () => privada('eliminar', { id: r.id, asistentes: n }));
+      if (reunionActiva === r.id) reunionActiva = '';
+      if (actaAbierta() === r.id) limpiarActa();
+      if ($('elegir').value === r.id) { $('elegir').value = ''; elegirDescarga(); }
+      $('ventana').close(); await cargar(); aviso('Reunión eliminada.', 'exito');
+    } catch (x) { fallaVentana(borrar.parentElement, x); if (x.codigo === 'cambio') cargar().catch(() => {}); }
+  } }, icono('borrar'), 'Eliminar reunión');
+  campo.addEventListener('input', () => { borrar.disabled = campo.value.trim().toUpperCase() !== 'ELIMINAR'; });
+  $('contenidoVentana').replaceChildren(cierreVentana(), icono('alerta'), el('h2', { id: 'tituloVentana' }, '¿Eliminar esta reunión?'), el('p', {}, el('strong', {}, r.actividad), r.fecha ? ', ' + fechaLarga(r.fecha) : ''),
+    el('p', {}, pierde.length ? `Se borrará también: ${pierde.join(' y ')}. No se puede deshacer desde el panel.` : r.sinRegistro ? 'No se puede deshacer desde el panel.' : 'No tiene asistentes ni acta. El enlace dejará de funcionar.'),
+    grave ? el('label', {}, 'Para confirmar, escriba ELIMINAR', campo) : '',
+    el('div', { class: 'acciones' }, el('button', { type: 'button', class: 'secundario', onclick: () => $('ventana').close() }, 'Cancelar'), borrar));
+  $('ventana').showModal();
+}
+/** Los mensajes flotantes quedan detrás de la ventana: el error se muestra dentro de ella. */
+function fallaVentana(junto, x) {
+  if (x.codigo === 'sesion') return aviso(x.message);
+  let p = $('contenidoVentana').querySelector('.aviso');
+  if (!p) { p = el('p', { role: 'alert' }); junto.before(p); }
+  mostrarAviso(p, x.message);
+  p.scrollIntoView({ block: 'nearest' });
+}
+
 $('buscar').addEventListener('input', pintarLista);
 async function cargar() { reuniones = await privada('listar'); pintarLista(); }
 

@@ -28,10 +28,10 @@ Si «Cualquier persona» no aparece, el administrador de Google Workspace de la 
 3. Haga un ensayo completo: cree una reunión, regístrese desde un celular y descargue el formato y el Excel.
 
 ## Actas de reunión
-1. En **Acta con IA**, elija la reunión y pulse **Copiar prompt**. Péguelo en Claude, ChatGPT o Gemini junto con la transcripción. También puede cargarla antes en el panel para que el prompt ya la incluya.
+1. En **Acta con IA**, elija la reunión y pulse **Copiar prompt**. Elija antes la extensión: breve, equilibrada o detallada. Péguelo en Claude, ChatGPT o Gemini junto con la transcripción. También puede cargarla antes en el panel para que el prompt ya la incluya.
 2. Copie toda la respuesta de la IA y péguela en el paso 2. El acta se organiza sola.
 3. Revise. Los asistentes registrados entran con las observaciones en blanco y solo se marca quién preside.
-4. Verifique: el paso 4 lista cada dato faltante o marcado [POR CONFIRMAR] para corregirlo y confirmarlo, sugiere frases con redacción informal y permite pedir ajustes a la IA. Luego guarde.
+4. Verifique: el paso 4 lista cada dato faltante y cada duda que la IA dejó entre corchetes, para elegir una de las opciones o escribir el dato correcto, sugiere frases con redacción informal y permite pedir ajustes a la IA. Luego guarde.
 5. En **Descargas** obtenga el acta y la asistencia en un solo PDF o Excel, o cada formato por separado en Word o PDF. Si queda algo por verificar, el panel lo avisa antes de descargar.
 
 **Sin lista de asistencia:** elija **No tengo lista** en el primer apartado. No hace falta crear la reunión: la IA extrae el tema, el responsable, el lugar, la fecha y las horas, y los convocados quedan en blanco. Lo que no aparezca en la transcripción se completa en **Editar el acta**.
@@ -50,6 +50,7 @@ El acta y la transcripción quedan en las hojas *Actas* y *Transcripciones*.
 |---|---|
 | Cambiar u olvidé la contraseña | Ejecutar `restablecerAcceso` en Apps Script. Cierra todas las sesiones y da otro código. |
 | Quitar un bloqueo | Ejecutar `desbloquear`. |
+| Editar o eliminar una reunión | En el panel, los tres puntos de la reunión. Eliminar borra también asistentes, firmas y acta. Si fue un error, en la hoja use **Archivo > Historial de versiones** y restaure una versión anterior; se perderá lo registrado después. |
 | Corregir o borrar un registro | Editar la hoja *Registros* (y *Firmas*). No cambie los títulos ni las columnas de identificación. |
 | Actualizar `Codigo.gs` | Pegar el código y usar **Implementar > Administrar implementaciones > Editar > Nueva versión**. Así no cambia la URL. |
 | Ver ingresos, bloqueos y descargas | Hoja *Bitacora*. |

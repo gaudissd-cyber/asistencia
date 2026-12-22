@@ -79,6 +79,13 @@
             <li id="paso1" class="paso">
               <h3>Copie el prompt</h3>
               <p id="textoPrompt"></p>
+              <fieldset class="extension"><legend>¿Qué tan extensa?</legend>
+                <div class="tres">
+                  <label class="tarjeta"><input type="radio" name="extension" value="breve"><span><strong>Breve</strong><small>Solo decisiones</small></span></label>
+                  <label class="tarjeta"><input type="radio" name="extension" value="media" checked><span><strong>Equilibrada</strong><small>Lo esencial</small></span></label>
+                  <label class="tarjeta"><input type="radio" name="extension" value="detallada"><span><strong>Detallada</strong><small>Con argumentos</small></span></label>
+                </div>
+              </fieldset>
               <details id="cajaTranscripcion">
                 <summary><i data-icono="mas"></i>Incluir la transcripción aquí (opcional)</summary>
                 <label>Texto de la reunión
@@ -141,12 +148,14 @@
               <p id="sinVerificar">Aquí se listan los datos por confirmar y la redacción que conviene ajustar.</p>
               <div id="verificacion" hidden>
                 <p id="balance" class="aviso" role="status"></p>
+                <datalist id="nombresActa"></datalist>
                 <div id="pendientes" class="fichero"></div>
+                <div id="medida" class="medida"><p></p><button type="button" id="resumir" class="secundario">Dejar lo esencial</button></div>
                 <details id="cajaSugerencias"><summary><i data-icono="editar"></i><span id="tituloSugerencias"></span></summary><div id="sugerencias" class="fichero"></div></details>
                 <details id="cajaAjuste"><summary><i data-icono="pegar"></i>Ajustar la redacción con IA</summary>
                   <div class="ajuste">
-                    <label>¿Qué quiere cambiar? <textarea id="pedido" rows="2" maxlength="1500" placeholder="Por ejemplo: resumir el segundo tema"></textarea></label>
-                    <div class="fichas" role="group" aria-label="Pedidos frecuentes"><button type="button" data-pedido="Usa un tono más formal.">Más formal</button><button type="button" data-pedido="Hazla más breve, sin perder decisiones ni cifras.">Más breve</button><button type="button" data-pedido="Corrige ortografía, puntuación y concordancia.">Corregir ortografía</button></div>
+                    <label>¿Qué quiere cambiar? <textarea id="pedido" rows="3" maxlength="4000" placeholder="Por ejemplo: resumir el segundo tema"></textarea></label>
+                    <div class="fichas" role="group" aria-label="Pedidos frecuentes"><button type="button" data-pedido="esencial">Dejar lo esencial</button><button type="button" data-pedido="Usa un tono más formal.">Más formal</button><button type="button" data-pedido="Corrige ortografía, puntuación y concordancia.">Corregir ortografía</button></div>
                     <button type="button" id="copiarAjuste" class="secundario"><i data-icono="copiar"></i>Copiar prompt de ajuste</button>
                     <label>Respuesta de la IA <textarea id="respuestaAjuste" rows="4" spellcheck="false" placeholder="Pegue aquí el acta ajustada"></textarea></label>
                     <button type="button" id="usarAjuste" class="secundario"><i data-icono="chulo"></i>Aplicar ajuste</button>

@@ -44,7 +44,7 @@ var MAX_POR_MINUTO = 120;         // registros por minuto en una misma reunión
 
 var PUBLICAS = { reunion: verReunion_, registrar: registrar_, parametros: parametros_,
   activar: activar_, ingreso: ingreso_, verificar: verificar_ };
-var PRIVADAS = { listar: listar_, crear: crear_, editar: editar_, cerrar: cerrar_, reabrir: reabrir_,
+var PRIVADAS = { listar: listar_, crear: crear_, editar: editar_, eliminar: eliminar_, cerrar: cerrar_, reabrir: reabrir_,
   detalle: detalle_, consolidado: consolidado_, acta: acta_, guardarActa: guardarActa_, salir: salir_ };
 
 function doGet() {
@@ -389,6 +389,22 @@ function editar_(p) {
   });
 }
 
+/** Borra la reunión con sus registros, firmas, acta y transcripción. Exige confirmar cuántos asistentes tiene. */
+function eliminar_(p) {
+  return conCandado_(function () {
+    var r = buscarReunion_(p.id), ids = {}, n = 0;
+    leer_('registros').forEach(function (x) { if (x.idReunion === r.id) { ids[x.id] = true; n++; } });
+    if (p.asistentes !== n) throw aviso_('La lista de asistencia cambió mientras confirmaba. Revise de nuevo.', 'cambio');
+    borrarFilas_('firmas', leerPor_('firmas', ids));
+    borrarFilas_('registros', leerPor_('registros', ids));
+    borrarFilas_('actas', leerPor_('actas', clave_(r.id)));
+    borrarFilas_('transcripciones', leerPor_('transcripciones', clave_(r.id)));
+    borrarFilas_('reuniones', [r]); // de última: si algo falla antes, se puede repetir
+    bitacora_('Reunión eliminada', r.actividad + ' (' + r.fecha + '), ' + n + ' asistentes');
+    return {};
+  });
+}
+
 function cerrar_(p) {
   return conCandado_(function () {
     var r = buscarReunion_(p.id);
@@ -561,6 +577,18 @@ function agregar_(n, o) {
 
 function escribir_(n, fila, o) {
   hoja_(n).getRange(fila, 1, 1, HOJAS[n].length).setValues([HOJAS[n].map(function (c) { return celda_(o[c]); })]);
+}
+
+/** Borra filas de abajo hacia arriba, por tramos seguidos, para no mover las que faltan. */
+function borrarFilas_(n, filas) {
+  var h = hoja_(n), f = filas.map(function (x) { return x.fila_; }).sort(function (a, b) { return b - a; });
+  // Google no permite quedarse sin filas debajo del título.
+  if (f.length && h.getMaxRows() - f.length < 2) h.insertRowsAfter(h.getMaxRows(), 100);
+  for (var i = 0; i < f.length; i++) {
+    var fin = f[i];
+    while (i + 1 < f.length && f[i + 1] === f[i] - 1) i++;
+    h.deleteRows(f[i], fin - f[i] + 1);
+  }
 }
 
 function actualizar_(r, cambios) {

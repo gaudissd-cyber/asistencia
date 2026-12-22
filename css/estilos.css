@@ -122,7 +122,14 @@ canvas#firma { display: block; width: 100%; height: 200px; border: 1.5px solid #
 .buscador { position: relative; display: block; } .buscador .icono { position: absolute; left: 14px; top: 14px; color: var(--suave); } .buscador input { padding-left: 46px; }
 
 .reunion { display: grid; grid-template-columns: 58px 1fr; gap: 12px 16px; padding: 20px 0; border-top: 1px solid var(--linea); }
-.reunion h3 { overflow-wrap: anywhere; margin-bottom: 4px; }
+.reunion { position: relative; }
+.reunion h3 { overflow-wrap: anywhere; margin-bottom: 4px; padding-right: 44px; }
+.mas { position: absolute; right: 0; top: 10px; z-index: 2; }
+.mas > summary { width: 44px; justify-content: center; border-radius: 8px; margin: 0 !important; } .mas > summary::after { display: none; } .mas > summary:hover { background: var(--bruma); }
+.mas > summary .icono { stroke-width: 3.500; width: 1.600em; height: 1.600em; }
+.mas > div { position: absolute; right: 0; top: 46px; width: 200px; padding: 6px; background: #fff; border-radius: 10px; box-shadow: 0 10px 34px rgb(16 38 59 / .3); display: grid; }
+.mas > div button { justify-content: flex-start; } .mas > div button:hover { background: var(--bruma); } .mas > div button:last-child { color: var(--rojo); }
+.mas[open] { z-index: 6; }
 .reunion .detalle { min-width: 0; }
 .reunion.cerrada .hoja { border-color: #8095a9; } .reunion.cerrada .hoja span { background: #64798d; }
 .estado { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; font-size: .9rem; font-weight: 650; color: var(--suave); }
@@ -141,7 +148,10 @@ dialog::backdrop { background: rgb(0 40 66 / .6); }
 #contenidoVentana h2 { font-size: 1.3rem; padding: 0 32px; }
 #contenidoVentana canvas { width: min(240px, 70%); height: auto; margin: 0 auto; }
 #contenidoVentana .acciones { justify-content: center; }
-.cerrarVentana { position: absolute; right: 8px; top: 12px; padding: 8px; }
+.peligro { background: var(--rojo); color: #fff; } .peligro:hover:not(:disabled) { background: #7f1715; }
+#contenidoVentana label { text-align: left; } #contenidoVentana .enVentana { text-align: left; gap: 22px; margin-top: 8px; }
+#ventana:has(.enVentana) { width: min(620px, calc(100vw - 24px)); }
+.cerrarVentana { z-index: 1; position: absolute; right: 8px; top: 12px; padding: 8px; }
 
 /* Acta: la línea une los tres pasos */
 .pasos { list-style: none; counter-reset: paso; }
@@ -188,6 +198,10 @@ mark { background: var(--sol); padding: 0 5px; border-radius: 3px; }
 .revisar { display: grid; gap: 8px; justify-items: start; padding: 16px 0; border-top: 1px solid var(--linea); }
 .revisar p { color: var(--suave); overflow-wrap: anywhere; max-width: 100%; } .revisar mark { color: var(--tinta); }
 .revisar input[type=date], .revisar input[type=time] { max-width: 220px; }
+.revisar .frase, .revisar .queda { color: var(--tinta); } .queda { background: var(--bruma); padding: 10px 13px; border-radius: 8px; width: 100%; }
+.revisar .fichas button { text-align: left; } .revisar u { text-decoration: underline dotted 2px #8a6500; text-underline-offset: 4px; }
+.extension { width: 100%; } .extension legend { font-size: .95rem; font-weight: 600; padding-bottom: 6px; }
+.medida { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; color: var(--suave); }
 .ajuste { display: grid; gap: 14px; justify-items: start; } .ajuste label { width: 100%; }
 #deshacer { justify-self: start; }
 #contenidoVentana > .icono { width: 48px; height: 48px; margin: 0 auto; color: #8a6500; }

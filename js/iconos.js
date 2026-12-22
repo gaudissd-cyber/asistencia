@@ -11,6 +11,7 @@ const ICONOS = {
   persona: 'M12 11.500a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.500 20.500c0-3.800 3.300-6 7.500-6s7.500 2.200 7.500 6', trabajo: 'M4 8h16v11H4zM9 8V5h6v3M4 13h16',
   contacto: 'M4 6h16v12H4zM4 7l8 6 8-6', firma: 'M4 20h16M6 15l9-9 3 3-9 9H6zM13 8l3 3', chulo: 'M5 12.500l4.500 4.500L19 7.500', flecha: 'M7 10l5 5 5-5',
   buscar: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l4.500 4.500', copiar: 'M9 9h11v11H9zM15 9V4H4v11h5', editar: 'M5 19l1-4L16 5l3 3L9 18zM14 7l3 3',
+  opciones: 'M12 5.500v.01M12 12v.01M12 18.500v.01', borrar: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',
   alerta: 'M12 4l9 16H3zM12 10v4.500M12 17v.2', quitar: 'M6 6l12 12M18 6L6 18', pegar: 'M8 5H5v15h14V5h-3M9 3h6v4H9zM9 12h6M9 16h4', ojo: 'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z'
 };
 function icono(nombre) {

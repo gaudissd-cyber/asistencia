@@ -2,6 +2,7 @@
 const borrador = $('borrador');
 let idActa = '', asistentesActa = [], textoGuardado = '', cambios = false;
 const actaConCambios = () => cambios;
+const actaAbierta = () => idActa;
 const SUELTOS = ['actividad', 'responsable', 'lugar', 'fecha', 'horaInicial', 'horaFinal'];
 const modoActa = () => document.querySelector('[name=modoActa]:checked').value;
 /** Sin lista: la reunión se arma con lo que extrae la IA y solo se crea al guardar. */
@@ -31,27 +32,31 @@ function actaActual() {
 }
 
 /* ---------- Vista previa ---------- */
+const resaltar = (t, marca = 'mark') => partirDudas(t).map(x => x.duda ? el(marca, {}, x.t.replace(/^[\[(]|[\])]$/g, '')) : x.t);
 function vistaActa(r, a) {
   const lineas = t => t.split('\n').map(x => x.trim()).filter(Boolean);
   // Resalta lo pendiente sin interpretar el texto como HTML.
-  const p = (t, clase) => el('p', { class: clase || '' }, ...t.split(/(\[POR CONFIRMAR\])/i).map(x => /^\[POR CONFIRMAR\]$/i.test(x) ? el('mark', {}, 'por confirmar') : x));
+  const p = (t, clase) => el('p', { class: clase || '' }, ...resaltar(t));
   const bloque = (t, ...h) => [el('h4', {}, t), el('div', {}, ...h)];
   return [
     el('header', {}, el('strong', {}, a.dependencia.toUpperCase() || 'Dependencia sin indicar'), el('span', {}, a.numero ? 'Acta No. ' + a.numero : 'Acta sin número')),
-    el('dl', {}, ...[['Actividad', r.actividad], ['Responsable', r.responsable], ['Lugar', r.lugar], ['Fecha', [fechaLarga(r.fecha), horario(r)].filter(Boolean).join(', ')]].flatMap(([t, v]) => [el('dt', {}, t), el('dd', {}, v || el('mark', {}, 'sin indicar'))])),
+    el('dl', {}, ...[['Actividad', r.actividad], ['Responsable', r.responsable], ['Lugar', r.lugar], ['Fecha', [fechaLarga(r.fecha), horario(r)].filter(Boolean).join(', ')]].flatMap(([t, v]) => [el('dt', {}, t), el('dd', {}, ...(v ? resaltar(v) : [el('mark', {}, 'sin indicar')]))])),
     ...bloque('Objetivo', ...lineas(a.objetivo || 'Sin objetivo').map(t => p(t))),
     ...bloque(a.convocados.length ? `Convocados (${a.convocados.length})` : 'Convocados', !a.convocados.length ? el('p', { class: 'nota' }, 'En blanco') : el('ul', { class: 'convocados' }, ...a.convocados.map(c => el('li', {}, el('strong', {}, c.nombre), c.cargo ? ', ' + c.cargo : '', c.observacion ? el('em', {}, c.observacion) : null)))),
-    ...bloque('Orden del día', el('ol', {}, ...lineas(a.orden).map(t => el('li', {}, t.replace(/^\d+[.)]\s+/, ''))))),
+    ...bloque('Orden del día', el('ol', {}, ...lineas(a.orden).map(t => el('li', {}, ...resaltar(t.replace(/^\d+[.)]\s+/, '')))))),
     ...bloque('Desarrollo de la reunión', ...lineas(a.desarrollo).map(t => /^TEMA:/i.test(t) ? p(t.replace(/^TEMA:\s*/i, ''), 'tema') : p(t))),
     ...bloque('Compromisos o acuerdos', ...textoCompromisos(a).map(t => p(t)))
   ];
 }
+const extension = () => document.querySelector('[name=extension]:checked').value;
+{ const x = document.querySelector(`[name=extension][value="${guardado('localStorage', 'extension').replace(/\W/g, '')}"]`); if (x) x.checked = true; }
+for (const x of document.querySelectorAll('[name=extension]')) x.addEventListener('change', () => { guardar('localStorage', 'extension', x.value); refrescarActa(); });
 function refrescarActa() {
   const hay = !!borrador.elements.desarrollo.value.trim(), t = $('transcripcion').value.trim(), r = reunionActa();
   if (!r) return;
   $('revision').hidden = $('verificacion').hidden = !hay; $('sinActa').hidden = $('sinVerificar').hidden = hay;
   $('paso1').classList.toggle('hecho', hay); $('paso2').classList.toggle('hecho', hay); $('paso3').classList.toggle('actual', hay);
-  $('verPrompt').value = instruccionActa(r, asistentesActa, t.length > 3000 ? t.slice(0, 3000) + '\n(…el prompt copiado lleva la transcripción completa…)' : t);
+  $('verPrompt').value = instruccionActa(r, asistentesActa, t.length > 3000 ? t.slice(0, 3000) + '\n(…el prompt copiado lleva la transcripción completa…)' : t, extension());
   $('ayudaPrompt').textContent = t ? 'El prompt ya incluye la transcripción: solo péguelo en la IA.' : 'Después de pegar el prompt en la IA, adjunte o pegue ahí mismo la transcripción.';
   $('textoPrompt').textContent = r.sinRegistro ? 'Le pide a la IA el tema, el responsable, el lugar, la fecha, las horas y todo el contenido del acta.' : 'Lleva los datos de la reunión y las reglas para redactar un acta formal.';
   $('datosSueltos').hidden = !r.sinRegistro; $('cajaIncluir').hidden = !asistentesActa.length; $('sinLista').hidden = !!asistentesActa.length;
@@ -71,7 +76,7 @@ window.addEventListener('beforeunload', e => { if (cambios) e.preventDefault(); 
 
 /* ---------- Cargar ---------- */
 function limpiarActa() {
-  idActa = textoGuardado = ''; asistentesActa = []; cambios = false; anterior = null; dejados.clear(); escritos.clear(); $('deshacer').hidden = true;
+  idActa = textoGuardado = ''; asistentesActa = []; cambios = false; anterior = null; dejados.clear(); escritos.clear(); sugeridos = {}; $('deshacer').hidden = true;
   borrador.reset(); for (const x of ['transcripcion', 'respuesta', 'archivo', 'verPrompt', 'presideOtra', 'pedido', 'respuestaAjuste']) $(x).value = '';
   for (const x of ['compromisos', 'otros', 'vista', 'preside']) $(x).replaceChildren();
   $('pasosActa').hidden = true; $('edicion').open = $('cajaTranscripcion').open = $('cajaSugerencias').open = $('cajaAjuste').open = false;
@@ -93,7 +98,10 @@ for (const m of document.querySelectorAll('[name=modoActa]')) m.addEventListener
   limpiarActa(); aviso(''); elegirModo(m.value);
   if (m.value === 'con') { $('elegirActa').value = reunionActiva || reuniones[0]?.id || ''; $('elegirActa').dispatchEvent(new Event('change')); }
 });
-const opcionesPreside = l => $('preside').replaceChildren(el('option', { value: '' }, 'Sin indicar'), ...l.map(x => el('option', { value: x.nombre }, x.nombre)), el('option', { value: '*' }, 'Otra persona'));
+const opcionesPreside = l => {
+  $('nombresActa').replaceChildren(...l.map(x => el('option', { value: x.nombre })));
+  $('preside').replaceChildren(el('option', { value: '' }, 'Sin indicar'), ...l.map(x => el('option', { value: x.nombre }, x.nombre)), el('option', { value: '*' }, 'Otra persona'));
+};
 
 $('elegirActa').addEventListener('change', async () => {
   const id = $('elegirActa').value;
@@ -137,7 +145,7 @@ $('archivo').addEventListener('change', async e => {
 /* ---------- Prompt y respuesta ---------- */
 $('copiarInstruccion').addEventListener('click', async e => {
   const b = e.currentTarget; aviso('');
-  if (await copiarTexto(instruccionActa(reunionActa(), asistentesActa, $('transcripcion').value.trim()))) confirmarEn(b, 'Prompt copiado');
+  if (await copiarTexto(instruccionActa(reunionActa(), asistentesActa, $('transcripcion').value.trim(), extension()))) confirmarEn(b, 'Prompt copiado');
   else aviso('El navegador no permitió copiar. Abra «Ver el prompt», selecciónelo y cópielo.');
 });
 const CUERPO = ['objetivo', 'orden', 'desarrollo'];
@@ -155,7 +163,7 @@ function organizar() {
     if (previo && !confirm('Ya hay un acta en esta reunión. ¿Reemplazar su contenido?')) return;
     if (a.preside && asistentesActa.length) elegirPreside(a.preside);
     if (sinRegistro()) for (const k of [...SUELTOS, 'dependencia']) if (a.datos[k]) borrador.elements[k].value = a.datos[k].slice(0, 200);
-    anterior = previo; dejados.clear(); escritos.clear(); ponerContenido(a); $('respuesta').value = '';
+    anterior = previo; dejados.clear(); escritos.clear(); sugeridos = sinRegistro() ? a.datos.sugeridos : {}; ponerContenido(a); $('respuesta').value = '';
     aviso(a.faltan.length ? `Acta organizada. La respuesta no traía: ${a.faltan.join(', ')}.` : 'Acta organizada. Revísela antes de guardar.', 'exito');
     $('paso3').scrollIntoView({ block: 'start' });
   } catch (e) { aviso(e.message); }
@@ -164,36 +172,62 @@ $('usarRespuesta').addEventListener('click', organizar);
 $('respuesta').addEventListener('paste', () => setTimeout(() => { if (/desarrollo/i.test($('respuesta').value)) organizar(); }));
 
 /* ---------- Verificación ---------- */
+let sugeridos = {};
 const escritos = new Map(), dejados = new Set(); // correcciones sin confirmar y sugerencias descartadas
-const llave = p => [p.clase, p.campo, p.i, p.frase, p.titulo].join('|');
+const llave = p => [p.clase, p.campo, p.i, p.marca || p.frase, p.titulo, (p.antes || '').slice(-12)].join('|');
+const campoDe = p => p.fila === undefined ? borrador.elements[p.campo] : $('compromisos').children[p.fila].querySelector(`[data-campo=${p.campo}]`);
 
 /** Aplica la corrección de una ficha sobre el borrador. */
 function resolver(p, valor) {
-  if (p.clase === 'falta') borrador.elements[p.campo].value = valor;
-  else if (p.clase === 'compromiso') $('compromisos').children[p.fila].querySelector(`[data-campo=${p.campo}]`).value = valor;
-  else {
-    const c = borrador.elements[p.campo];
-    c.value = c.value.replace(p.frase, () => valor).replace(/\n{3,}/g, '\n\n').trim();
-  }
+  const c = campoDe(p);
+  if (p.clase === 'duda') {
+    if (c.value.trim().slice(p.inicio, p.fin) !== p.marca) { refrescarActa(); return aviso('El texto cambió. Revise de nuevo este punto.'); }
+    // La línea se une sola para no tocar los saltos de los demás párrafos.
+    const t = c.value.trim(), ini = t.lastIndexOf('\n', p.inicio - 1) + 1, sig = t.indexOf('\n', p.fin), fin = sig < 0 ? t.length : sig;
+    c.value = t.slice(0, ini) + unir(t.slice(ini, p.inicio), valor, t.slice(p.fin, fin)) + t.slice(fin);
+  } else if (p.clase === 'frase') c.value = c.value.replace(p.frase, () => valor).replace(/\n{3,}/g, '\n\n').trim();
+  else { c.value = valor; delete sugeridos[p.campo]; }
   escritos.delete(llave(p)); cambios = true; refrescarActa();
+}
+const enfocarSiguiente = () => ($('pendientes').querySelector('input, textarea') || $('guardarActa')).focus({ preventScroll: true });
+
+/** Ficha de una duda de la IA: opciones para elegir, dato propio y vista de cómo queda la frase. */
+function fichaDuda(p) {
+  const k = llave(p), campo = el('input', { placeholder: p.opciones.length ? 'O escriba otro dato' : 'Escriba el dato correcto', 'aria-label': 'Dato correcto', maxlength: 500, list: asistentesActa.length ? 'nombresActa' : null });
+  const queda = el('p', { class: 'queda', 'aria-live': 'polite' }), botones = p.opciones.map(o => el('button', { type: 'button', onclick: () => { campo.value = o; cambio(); } }, o));
+  function cambio() {
+    const v = campo.value.trim(); escritos.set(k, campo.value);
+    botones.forEach((b, i) => b.setAttribute('aria-pressed', p.opciones[i] === v));
+    queda.hidden = !v; queda.replaceChildren(el('strong', {}, 'Quedará: '), ...resaltar(unir(p.antes, v, p.despues), 'u'));
+  }
+  const aplicar = v => { aviso(''); resolver(p, v); enfocarSiguiente(); };
+  const confirmar = () => { const v = campo.value.trim(); if (!v) { campo.focus(); return aviso(p.opciones.length ? 'Elija una opción o escriba el dato.' : 'Escriba el dato, o pulse «Quitar la marca».'); } aplicar(v); };
+  campo.value = escritos.get(k) || ''; campo.addEventListener('input', cambio);
+  campo.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); confirmar(); } }); cambio();
+  return el('div', { class: 'revisar' }, el('strong', {}, p.titulo), p.contexto ? el('p', {}, p.contexto) : null,
+    el('p', { class: 'frase' }, ...resaltar(p.antes, 'u'), el('mark', {}, p.marca.replace(/^[\[(]|[\])]$/g, '')), ...resaltar(p.despues, 'u')),
+    botones.length ? el('div', { class: 'fichas', role: 'group', 'aria-label': 'Opciones' }, ...botones) : null, campo, queda,
+    el('div', { class: 'acciones' }, el('button', { type: 'button', class: 'secundario', onclick: confirmar }, icono('chulo'), 'Confirmar'),
+      el('button', { type: 'button', class: 'enlace', onclick: () => aplicar('') }, 'Quitar la marca')));
 }
 
 function fichaRevision(p, sugerencia) {
   const k = llave(p), quitar = () => { dejados.add(k); refrescarActa(); };
+  if (p.clase === 'duda') return fichaDuda(p);
   if (p.clase === 'preside') return el('div', { class: 'revisar' }, el('strong', {}, p.titulo), el('button', { type: 'button', class: 'secundario', onclick: () => { $('preside').scrollIntoView({ block: 'center' }); $('preside').focus({ preventScroll: true }); } }, 'Elegir'));
   if (p.clase === 'nota') return el('div', { class: 'revisar' }, el('strong', {}, p.titulo), el('p', {}, p.frase), el('button', { type: 'button', class: 'enlace', onclick: quitar }, 'Dejar así'));
-  const largo = p.clase === 'frase', campo = el(largo ? 'textarea' : 'input', { 'aria-label': p.titulo, rows: largo ? Math.min(6, Math.ceil(p.valor.length / 55) + 1) : null, type: largo ? null : p.tipo || 'text', maxlength: p.clase === 'falta' ? borrador.elements[p.campo].maxLength > 0 ? borrador.elements[p.campo].maxLength : null : null });
+  const largo = p.clase === 'frase', max = p.clase === 'falta' ? borrador.elements[p.campo].maxLength : 0;
+  const campo = el(largo ? 'textarea' : 'input', { 'aria-label': p.titulo, rows: largo ? Math.min(6, Math.ceil(p.valor.length / 55) + 1) : null, type: largo ? null : p.tipo || 'text', maxlength: max > 0 ? max : null });
   campo.value = escritos.get(k) ?? p.valor;
   campo.addEventListener('input', () => escritos.set(k, campo.value));
   const confirmar = () => {
     const v = campo.value.replace(/\s*\n\s*/g, ' ').trim();
     if (!v && !largo) { campo.focus(); return aviso('Escriba el dato antes de confirmar.'); }
-    aviso(''); resolver(p, v);
-    ($('pendientes').querySelector('input, textarea') || $('guardarActa')).focus({ preventScroll: true });
+    aviso(''); resolver(p, v); enfocarSiguiente();
   };
   if (!largo) campo.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); confirmar(); } });
   return el('div', { class: 'revisar' }, el('strong', {}, p.titulo), p.contexto ? el('p', {}, p.contexto) : null,
-    largo && !sugerencia ? el('p', {}, ...p.frase.split(/(\[POR CONFIRMAR\])/i).map(x => /^\[POR CONFIRMAR\]$/i.test(x) ? el('mark', {}, 'por confirmar') : x)) : null, campo,
+    p.clase === 'falta' && p.valor ? el('p', {}, 'La IA propone este dato, pero tiene dudas.') : null, campo,
     el('div', { class: 'acciones' }, el('button', { type: 'button', class: 'secundario', onclick: confirmar }, icono('chulo'), sugerencia ? 'Aplicar' : 'Confirmar'),
       sugerencia ? el('button', { type: 'button', class: 'enlace', onclick: quitar }, 'Dejar así') : null));
 }
@@ -202,18 +236,22 @@ function fichaRevision(p, sugerencia) {
 function pintarVerificacion(r, a) {
   // actaActual() omite filas vacías: se ubica la fila real de cada compromiso.
   const filas = [...$('compromisos').children].map((f, i) => [f.querySelector('[data-campo=tarea]').value.trim(), i]).filter(x => x[0]).map(x => x[1]);
-  const conFila = l => l.map(p => ({ ...p, fila: filas[p.i] }));
-  const pend = conFila(pendientesActa(r, a, asistentesActa.length > 0)), sug = conFila(sugerenciasActa(a)).filter(p => !dejados.has(llave(p)));
+  const conFila = l => l.map(p => p.i === undefined ? p : { ...p, fila: filas[p.i] });
+  const pend = conFila(pendientesActa(r, a, asistentesActa.length > 0, sugeridos)), sug = conFila(sugerenciasActa(a)).filter(p => !dejados.has(llave(p)));
   $('balance').className = 'aviso ' + (pend.length ? 'alerta' : 'listoya');
-  $('balance').replaceChildren(icono(pend.length ? 'alerta' : 'chulo'), el('span', {}, pend.length ? `${pend.length === 1 ? 'Falta verificar 1 punto' : `Falta verificar ${pend.length} puntos`}. Corrija el texto si hace falta y confirme.` : 'No hay datos por confirmar. Lea el acta completa antes de descargarla.'));
+  $('balance').replaceChildren(icono(pend.length ? 'alerta' : 'chulo'), el('span', {}, pend.length ? `${pend.length === 1 ? 'Falta verificar 1 punto' : `Falta verificar ${pend.length} puntos`}. Elija una opción o escriba el dato y confirme.` : 'No hay datos por confirmar. Lea el acta completa antes de descargarla.'));
   $('pendientes').replaceChildren(...pend.map(p => fichaRevision(p)));
+  const n = contarPalabras(a.desarrollo), larga = n > 700;
+  $('medida').firstElementChild.textContent = `El desarrollo tiene ${n} palabras: unos ${Math.max(1, Math.round(n / 200))} min de lectura.` + (larga ? ' Es largo para que el personal lo lea completo.' : '');
+  $('resumir').hidden = !larga;
   $('cajaSugerencias').hidden = !sug.length; $('tituloSugerencias').textContent = `Redacción por revisar (${sug.length})`;
   $('sugerencias').replaceChildren(...sug.map(p => fichaRevision(p, true)));
   $('paso4').classList.toggle('actual', pend.length > 0); $('paso4').classList.toggle('hecho', !pend.length);
   return pend.length;
 }
 
-for (const b of document.querySelectorAll('[data-pedido]')) b.addEventListener('click', () => { const t = $('pedido'); if (!t.value.includes(b.dataset.pedido)) t.value = (t.value.trim() + ' ' + b.dataset.pedido).trim(); });
+for (const b of document.querySelectorAll('[data-pedido]')) b.addEventListener('click', () => { const t = $('pedido'), x = b.dataset.pedido === 'esencial' ? PEDIDO_ESENCIAL : b.dataset.pedido; if (!t.value.includes(x)) t.value = (t.value.trim() + '\n' + x).trim(); });
+$('resumir').addEventListener('click', () => { $('pedido').value = PEDIDO_ESENCIAL; $('cajaAjuste').open = true; $('cajaAjuste').scrollIntoView({ block: 'start' }); $('copiarAjuste').focus({ preventScroll: true }); });
 $('copiarAjuste').addEventListener('click', async e => {
   const b = e.currentTarget, pedido = $('pedido').value.trim();
   if (!pedido) { $('pedido').focus(); return aviso('Escriba qué quiere cambiar o elija una opción.'); }
