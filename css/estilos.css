@@ -207,6 +207,10 @@ mark { background: var(--sol); padding: 0 5px; border-radius: 3px; }
 #contenidoVentana > .icono { width: 48px; height: 48px; margin: 0 auto; color: #8a6500; }
 .faltantes { list-style: none; text-align: left; display: grid; gap: 8px; overflow-wrap: anywhere; }
 
+.pestanas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: var(--bruma); border-radius: 10px; padding: 4px; }
+.pestanas button { padding: 8px 6px; font-size: .93rem; line-height: 1.2; color: var(--azul); } .pestanas [aria-pressed=true] { background: var(--azul); color: #fff; }
+.opciones .rejilla { gap: 12px 16px; }
+
 /* Descargas */
 #opcionesDescarga { display: grid; gap: 22px; }
 .requisitos { list-style: none; display: grid; gap: 4px; }
@@ -233,6 +237,8 @@ mark { background: var(--sol); padding: 0 5px; border-radius: 3px; }
 @media (max-width: 560px) {
   form > .principal, .conjunto .principal, .fijas button { justify-self: stretch; flex: 1; }
   .botonera { grid-template-columns: 1fr 1fr; }
+  .pestanas button { flex-direction: column; gap: 3px; }
+  .conjunto .principal { min-width: 0; padding-inline: 10px; }
   .rejilla > label:not(.medio, .tarjeta) { grid-column: 1 / -1; }
   .dentro .cabecera h1 { display: none; } .dentro .escudo { margin-right: auto; }
   .filaEditable { grid-template-columns: 1fr 40px; padding-bottom: 14px; border-bottom: 1px solid var(--linea); }

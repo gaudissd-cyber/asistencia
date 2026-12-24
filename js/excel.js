@@ -39,7 +39,7 @@ async function crearLibro(hojas) {
       h.fijar ? `<pane ySplit="${h.fijar}" topLeftCell="A${h.fijar + 1}" activePane="bottomLeft" state="frozen"/>` : ''}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${
       h.cols.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${filas.join('')}</sheetData>${h.filtro ? `<autoFilter ref="A1:${fin}"/>` : ''}${
       uniones.length ? `<mergeCells count="${uniones.length}">${uniones.map(u => `<mergeCell ref="${u}"/>`).join('')}</mergeCells>` : ''}<printOptions horizontalCentered="1"/><pageMargins left="0.4" right="0.4" top="0.4" bottom="0.8" header="0.3" footer="0.3"/><pageSetup orientation="${
-      h.horizontal ? 'landscape' : 'portrait'}" fitToHeight="0"/>${h.pie ? `<headerFooter><oddFooter>${esc('&C&9Página &P de &N\n' + h.pie)}</oddFooter></headerFooter>` : ''}<ignoredErrors><ignoredError sqref="A1:${fin}" numberStoredAsText="1"/></ignoredErrors>${
+      h.horizontal ? 'landscape' : 'portrait'}" fitToHeight="${h.unaHoja ? 1 : 0}"/>${h.pie ? `<headerFooter><oddFooter>${esc('&C&9Página &P de &N\n' + h.pie)}</oddFooter></headerFooter>` : ''}<ignoredErrors><ignoredError sqref="A1:${fin}" numberStoredAsText="1"/></ignoredErrors>${
       img.length ? '<drawing r:id="rId1"/>' : ''}</worksheet>`, o);
     tipos.push(`<Override PartName="/xl/worksheets/sheet${n}.xml" ContentType="${CT}worksheet+xml"/>`);
     if (!img.length) return;
@@ -113,7 +113,7 @@ async function generarExcelConjunto(r, a, asistentes) {
   const cuerpo = (l, e) => l.forEach(x => trozos(x.t).forEach(t => A.fila([A.val(0, 7, t, { arriba: true, b: x.b, ...e })])));
   titulo('OBJETIVO'); cuerpo(parrafos(a.objetivo).map(t => ({ t })));
   titulo('CONVOCADOS'); A.fila([A.rot(0, 1, 'NOMBRE', 'center'), A.rot(2, 3, 'CARGO', 'center'), A.rot(4, 7, 'OBSERVACIONES', 'center')]);
-  const lista = [...a.convocados]; while (lista.length < 9) lista.push({ nombre: '', cargo: '', observacion: '' });
+  const lista = a.convocados.length ? a.convocados : Array(9).fill({ nombre: '', cargo: '', observacion: '' });
   for (const p of lista) A.fila([A.val(0, 1, p.nombre), A.val(2, 3, p.cargo), A.val(4, 7, p.observacion)]);
   A.fila([A.val(0, 7, 'Se debe anexar Formato de Listado de Asistencia como parte integral de la presente Acta de Reunión.', { b: true, tam: 9 })]);
   titulo('ORDEN DEL DÍA'); cuerpo(parrafos(a.orden).map((t, i) => ({ t: `${i + 1}. ${t.replace(/^\d+[.)]\s+/, '')}` })));
@@ -127,7 +127,7 @@ async function generarExcelConjunto(r, a, asistentes) {
   B.fila([B.rot(0, 1, 'ACTIVIDAD:'), B.val(2, 4, r.actividad, az), B.rot(5, 5, 'RESPONSABLE:'), B.val(6, 10, r.responsable, az)], 22);
   B.fila([B.rot(0, 1, 'LUGAR:'), B.val(2, 4, r.lugar, az), B.rot(5, 5, 'FECHA:'), B.val(6, 6, fechaCorta(r.fecha), az), B.rot(7, 7, 'HORA INICIAL:'), B.val(8, 8, hora12(r.horaInicial), az), B.rot(9, 9, 'HORA FINAL:'), B.val(10, 10, hora12(r.horaFinal), az)], 22);
   B.fila([[0, 0, 'No.'], [1, 2, 'NOMBRE Y APELLIDOS'], [3, 3, 'No. DE DOCUMENTO'], [4, 5, 'ENTIDAD/DEPENDENCIA/CARGO'], [6, 6, 'TELEFONO/CELULAR'], [7, 8, 'E-MAIL'], [9, 10, 'FIRMA']].map(x => B.rot(...x, 'center')), 32);
-  for (let i = 0; i < Math.max(17, asistentes.length); i++) {
+  for (let i = 0; i < (asistentes.length || 16); i++) {
     const p = asistentes[i] || {};
     B.fila([{ c: 0, hasta: 0, v: i + 1, e: { b: true, al: 'center', borde: true, general: true } }, B.val(1, 2, p.nombre), B.val(3, 3, p.documento, { al: 'center' }),
       B.val(4, 5, p.nombre ? [p.entidad, p.dependencia, p.cargo].join(' / ') : '', { tam: 9 }), B.val(6, 6, p.telefono, { al: 'center' }), B.val(7, 8, p.email, { tam: 10 }), B.val(9, 10, '')], 30);
@@ -135,6 +135,6 @@ async function generarExcelConjunto(r, a, asistentes) {
   }
   return crearLibro([
     { nombre: 'Acta', cols: c1, filas: A.filas, imagenes: [centrar(logo, pts(17), 63, { c: 0, f: 0 })], pie: PIE },
-    { nombre: 'Asistencia', cols: c2, filas: B.filas, imagenes, horizontal: true, titulos: [1, 7], pie: PIE }
+    { nombre: 'Asistencia', cols: c2, filas: B.filas, imagenes, horizontal: true, unaHoja: asistentes.length <= 16, titulos: [1, 7], pie: PIE }
   ]);
 }

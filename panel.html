@@ -115,12 +115,17 @@
                   <p id="sinLista" class="nota" hidden>No hay asistentes registrados: el apartado de convocados sale en blanco.</p>
                   <label class="interruptor" id="cajaIncluir"><input type="checkbox" id="incluir" role="switch"><span class="riel"></span><span><strong>Incluir a los asistentes registrados</strong><small id="cuantos"></small></span></label>
                   <label>¿Quién preside la reunión? <select id="preside"></select></label>
-                  <label id="cajaOtra" hidden>Nombre de quien preside <input id="presideOtra" maxlength="150"></label>
+                  <div class="rejilla" id="cajaPreside" hidden><label id="cajaOtra">Nombre de quien preside <input id="presideOtra" maxlength="150"></label>
+                    <label>Cargo de quien preside <input id="presideCargo" maxlength="150"></label></div>
                 </div>
                 <p id="notaActa" class="aviso alerta" hidden></p>
+                <div class="pestanas" role="group" aria-label="Ver o corregir el acta">
+                  <button type="button" data-pestana="vista"><i data-icono="ojo"></i>Vista previa</button>
+                  <button type="button" data-pestana="texto"><i data-icono="editar"></i>Corregir texto</button>
+                  <button type="button" data-pestana="personas"><i data-icono="personas"></i>Asistentes</button>
+                </div>
                 <article id="vista" class="papel" aria-label="Vista previa del acta"></article>
-                <details id="edicion">
-                  <summary><i data-icono="editar"></i>Editar el acta</summary>
+                <div id="edicion" hidden>
                   <form id="borrador" novalidate>
                     <div class="rejilla" id="datosSueltos">
                       <label class="ancho">Actividad o tema <input name="actividad" maxlength="200"></label>
@@ -138,9 +143,13 @@
                       <label class="ancho">Desarrollo <textarea name="desarrollo" rows="14" maxlength="45000"></textarea><small>Las líneas que empiezan por «TEMA:» salen como subtítulos.</small></label>
                     </div>
                     <fieldset class="filas"><legend>Compromisos</legend><div id="compromisos"></div><button type="button" id="masCompromiso" class="enlace"><i data-icono="mas"></i>Agregar compromiso</button></fieldset>
-                    <fieldset class="filas"><legend>Otros convocados</legend><p>Personas citadas que no están en el registro de asistencia.</p><div id="otros"></div><button type="button" id="masOtro" class="enlace"><i data-icono="mas"></i>Agregar persona</button></fieldset>
                   </form>
-                </details>
+                </div>
+                <div id="cajaConvocados" class="filas" hidden>
+                  <p>Corrija aquí nombres, cargos y observaciones. El cambio queda en el acta; el registro de asistencia conserva lo que cada persona escribió y firmó.</p>
+                  <div id="convocados"></div>
+                  <button type="button" id="masConvocado" class="enlace"><i data-icono="mas"></i>Agregar persona</button>
+                </div>
               </div>
             </li>
             <li id="paso4" class="paso">
@@ -181,6 +190,7 @@
             <div class="hojas" aria-hidden="true"><span></span><span></span></div>
             <div><h3>Acta y asistencia en un solo archivo</h3><p id="textoConjunto">Primero el acta y al final el registro de asistencia.</p></div>
             <div class="acciones">
+              <button type="button" class="principal" data-baja="todo-word"><i data-icono="bajar"></i>Word</button>
               <button type="button" class="principal" data-baja="todo-pdf"><i data-icono="bajar"></i>PDF</button>
               <button type="button" class="principal" data-baja="todo-excel"><i data-icono="bajar"></i>Excel</button>
             </div>

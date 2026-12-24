@@ -217,7 +217,7 @@ const cierreVentana = () => el('button', { type: 'button', class: 'cerrarVentana
 async function trasCambiar(id) { await cargar(); if (id === actaAbierta()) refrescarActa(); }
 
 function editarReunion(r) {
-  if (r.sinRegistro) { reunionActiva = r.id; seccion('acta'); $('edicion').open = true; return aviso('Los datos de esta reunión están en «Editar el acta».', 'info'); }
+  if (r.sinRegistro) { reunionActiva = r.id; seccion('acta'); mostrarPestana('texto'); return aviso('Los datos de esta reunión están en «Corregir texto».', 'info'); }
   const f = el('form', { novalidate: true, class: 'enVentana' });
   camposReunion(f, r, 'Guardar cambios');
   f.addEventListener('submit', async e => {

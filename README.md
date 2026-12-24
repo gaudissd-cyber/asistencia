@@ -30,11 +30,11 @@ Si «Cualquier persona» no aparece, el administrador de Google Workspace de la 
 ## Actas de reunión
 1. En **Acta con IA**, elija la reunión y pulse **Copiar prompt**. Elija antes la extensión: breve, equilibrada o detallada. Péguelo en Claude, ChatGPT o Gemini junto con la transcripción. También puede cargarla antes en el panel para que el prompt ya la incluya.
 2. Copie toda la respuesta de la IA y péguela en el paso 2. El acta se organiza sola.
-3. Revise. Los asistentes registrados entran con las observaciones en blanco y solo se marca quién preside.
+3. Revise. Los asistentes registrados entran con las observaciones en blanco y solo se marca quién preside, con su cargo. En **Corregir texto** y **Asistentes** se ajusta todo: redacción, nombres, cargos y observaciones.
 4. Verifique: el paso 4 lista cada dato faltante y cada duda que la IA dejó entre corchetes, para elegir una de las opciones o escribir el dato correcto, sugiere frases con redacción informal y permite pedir ajustes a la IA. Luego guarde.
-5. En **Descargas** obtenga el acta y la asistencia en un solo PDF o Excel, o cada formato por separado en Word o PDF. Si queda algo por verificar, el panel lo avisa antes de descargar.
+5. En **Descargas** obtenga el acta y la asistencia en un solo Word, PDF o Excel, o cada formato por separado en Word o PDF. Si queda algo por verificar, el panel lo avisa antes de descargar.
 
-**Sin lista de asistencia:** elija **No tengo lista** en el primer apartado. No hace falta crear la reunión: la IA extrae el tema, el responsable, el lugar, la fecha y las horas, y los convocados quedan en blanco. Lo que no aparezca en la transcripción se completa en **Editar el acta**.
+**Sin lista de asistencia:** elija **No tengo lista** en el primer apartado. No hace falta crear la reunión: la IA extrae el tema, el responsable, el lugar, la fecha y las horas, y los convocados quedan en blanco. Lo que no aparezca en la transcripción se completa en **Corregir texto**.
 
 El número de acta se propone sumando uno al de la última acta guardada: confírmelo siempre.
 

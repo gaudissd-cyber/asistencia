@@ -28,6 +28,7 @@ async function generarPdf(partes) {
       get y() { return y; },
       saltar() { doc.addPage('letter', ancho > 600 ? 'landscape' : 'portrait'); encabezar(); y = arriba; repetir?.(m); },
       asegurar(h) { if (y + h > limite) m.saltar(); },
+      medir: (celdas, minimo) => Math.max(minimo, ...celdas.map(k => partir(k.t, k.w - 9, k.tam || 10, k.b).length * (k.tam || 10) * 1.2 + 3.3)),
       /** Fila de celdas: { t, w, tam, b, fondo, al, img }. Crece según el texto. */
       fila(celdas, minimo, libre) {
         const c = celdas.map(k => ({ tam: 10, ...k })).map(k => ({ ...k, lineas: partir(k.t, k.w - 9, k.tam, k.b) }));
@@ -115,7 +116,7 @@ async function generarPdf(partes) {
     titulo('CONVOCADOS');
     const C = [176.050, 95.600, 260.750];
     m.fila([rot('NOMBRE', C[0], 'c'), rot('CARGO', C[1], 'c'), rot('OBSERVACIONES', C[2], 'c')], 16);
-    const lista = [...a.convocados]; while (lista.length < 9) lista.push({ nombre: '', cargo: '', observacion: '' });
+    const lista = a.convocados.length ? a.convocados : Array(9).fill({ nombre: '', cargo: '', observacion: '' });
     for (const p of lista) m.fila([val(p.nombre, C[0], 10), val(p.cargo, C[1], 9), val(p.observacion, C[2], 10)], 19);
     m.fila([{ t: 'Se debe anexar Formato de Listado de Asistencia como parte integral de la presente Acta de Reunión.', w: ancho, b: true, tam: 9 }], 18);
     titulo('ORDEN DEL DÍA'); m.bloque(lineas(a.orden).map((t, i) => ({ t: `${i + 1}. ${t.replace(/^\d+[.)]\s+/, '')}` })), 60);
@@ -137,11 +138,19 @@ async function generarPdf(partes) {
     const m = motor({ x, ancho, arriba: 91, limite: 540, repetir: datos, pie: piePagina(396, 556, 765),
       encabezar: () => membrete(x, 21.300, tw([3261, 8930, 3119]), [21, 16, 21], AZUL, 'FORMATO DE REGISTRO DE ASISTENCIA', 'MACROPROCESO ESTRATÉGICO', 'ME-SIG-F-002', '15/02/2023') });
     datos(m);
-    for (let i = 0; i < Math.max(17, asistentes.length); i++) {
-      const p = asistentes[i], dep = p ? [p.entidad, p.dependencia, p.cargo].join(' / ') : '';
-      m.fila([{ t: String(i + 1), w: C[0], b: true, al: 'c' }, ...(p ? [{ t: p.nombre, tam: 9 }, { t: p.documento, tam: 9, al: 'c' }, { t: dep, tam: dep.length > 80 ? 6.500 : 7.500 },
-        { t: p.telefono, tam: 9, al: 'c' }, { t: p.email, tam: p.email.length > 30 ? 7 : 8 }, { t: '', img: r.modalidad === 'Presencial' && p.firma || null }] : Array(6).fill({ t: '' })).map((c, k) => ({ ...c, w: C[k + 1] }))], 21.400);
+    const n = asistentes.length || 16; // sin asistentes queda en blanco para firmar a mano
+    const fila = (i, e) => {
+      const p = asistentes[i], t = v => v * e, dep = p ? [p.entidad, p.dependencia, p.cargo].join(' / ') : '';
+      return [{ t: String(i + 1), w: C[0], b: true, al: 'c', tam: Math.min(10, t(10)) }, ...(p ? [{ t: p.nombre, tam: t(9) }, { t: p.documento, tam: t(9), al: 'c' }, { t: dep, tam: t(dep.length > 80 ? 6.5 : 7.5) },
+        { t: p.telefono, tam: t(9), al: 'c' }, { t: p.email, tam: t(p.email.length > 30 ? 7 : 8) }, { t: '', img: r.modalidad === 'Presencial' && p.firma || null }] : Array(6).fill({ t: '' })).map((c, k) => ({ ...c, w: C[k + 1] }))];
+    };
+    // Hasta 16 asistentes caben siempre en una hoja: si no alcanza, se reduce la letra.
+    let escala = 1, alto = 21.4;
+    if (n <= 16) {
+      const libre = 540 - m.y; alto = Math.min(alto, libre / n);
+      while (escala > 0.5 && Array.from({ length: n }, (_, i) => m.medir(fila(i, escala), alto)).reduce((x, y) => x + y, 0) > libre) escala -= 0.04;
     }
+    for (let i = 0; i < n; i++) m.fila(fila(i, escala), alto, n <= 16);
     m.terminar();
   }
 }

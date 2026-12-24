@@ -15,24 +15,28 @@ function buscarPersona(nombre, personas) {
   return r.length === 1 ? r[0] : undefined;
 }
 
-/** Convocados: asistentes del registro con observaciones en blanco, salvo quien preside, más las personas agregadas a mano. */
-function armarConvocados({ incluir, preside, otros }, asistentes) {
-  const lista = incluir ? asistentes.map(p => ({ nombre: p.nombre, cargo: p.cargo, observacion: '' })) : [];
-  lista.push(...otros.map(o => ({ ...o })));
-  if (preside) {
-    let i = lista.findIndex(p => plano(p.nombre) === plano(preside));
-    if (i < 0) i = lista.push({ nombre: preside, cargo: '', observacion: '' }) - 1;
-    const [p] = lista.splice(i, 1);
-    p.observacion = PRESIDE; lista.unshift(p);
-  }
-  return lista;
+const esPreside = c => /^preside la reuni[oó]n/i.test(c.observacion || '');
+/** Diferencias de escritura entre dos palabras, hasta 3. */
+function distancia(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 3;
+  let f = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) { const g = [i]; for (let j = 1; j <= b.length; j++) g[j] = Math.min(f[j] + 1, g[j - 1] + 1, f[j - 1] + (a[i - 1] !== b[j - 1])); f = g; }
+  return f[b.length];
 }
-/** Operación inversa: recupera las opciones a partir de un acta guardada. */
-function leerConvocados(convocados, asistentes) {
-  const registrado = p => asistentes.some(x => plano(x.nombre) === plano(p.nombre));
-  const jefe = convocados.find(p => p.observacion === PRESIDE);
-  return { preside: jefe ? jefe.nombre : '', incluir: convocados.some(p => p !== jefe && registrado(p)) || !!jefe && registrado(jefe),
-    otros: convocados.filter(p => !registrado(p) && (p !== jefe || p.cargo)).map(p => p === jefe ? { ...p, observacion: '' } : p) };
+/** Reconoce a la misma persona aunque en el acta se haya corregido su nombre. */
+function mismaPersona(a, b) {
+  const [x, y] = [a, b].map(t => plano(t || '').split(' ').filter(p => p.length > 2)).sort((p, q) => p.length - q.length);
+  if (!x.length) return false;
+  const iguales = x.filter(p => y.some(q => distancia(p, q) <= (p.length > 4 ? 1 : 0))).length;
+  return iguales === x.length && (x.length > 1 || y.length === 1) || iguales >= 2 && iguales >= x.length - 1;
+}
+/** Asistentes registrados que no aparecen entre los convocados del acta. */
+function sinIncluir(asistentes, convocados) {
+  const libres = [...convocados], faltan = [];
+  const tomar = (p, f) => { const i = libres.findIndex(c => f(c, p)); if (i >= 0) libres.splice(i, 1); return i >= 0; };
+  const resto = asistentes.filter(p => !tomar(p, (c, q) => plano(c.nombre) === plano(q.nombre)));
+  for (const p of resto) if (!tomar(p, (c, q) => mismaPersona(c.nombre, q.nombre))) faltan.push(p);
+  return faltan;
 }
 
 const EXTENSIONES = {
@@ -69,7 +73,7 @@ Hora final: HH:MM en formato de 24 horas
 
 ` : '';
   const preside = asistentes.length ? `[PRESIDE]
-Nombre de quien dirigió la reunión, escrito como en la lista de asistentes. Si no es claro, escribe NO SE INDICA.
+Nombre | Cargo de quien dirigió la reunión, escritos como en la lista de asistentes. Si la persona no está en la lista, usa el nombre del responsable y el cargo solo si se menciona. Lo que no sea claro escríbelo NO SE INDICA.
 
 ` : '';
   return `Eres secretario técnico de una entidad pública colombiana. Convierte la transcripción de una reunión en el contenido de un acta formal.
@@ -156,11 +160,11 @@ function leerRespuestaActa(texto) {
   if (!s.desarrollo || !s.desarrollo.join('').trim()) throw new Error('No se reconoce el acta en ese texto. Copie la respuesta completa de la IA, desde el primer título entre corchetes hasta el último compromiso.');
   const junta = l => (l || []).join('\n').replace(/\n{3,}/g, '\n\n').trim();
   const sinVineta = l => l.replace(/^(?:[-*•]|\d+[.)])\s+/, '');
-  const preside = junta(s.preside).split('\n')[0].replace(/[.,].*$/, '');
+  const [preside, cargoPreside = ''] = junta(s.preside).split('\n')[0].split(/\s*\|\s*|,\s+/).map(x => /no se indica|por confirmar|ningun/i.test(x) ? '' : x.replace(/[.\s]+$/, '').trim());
   return {
     datos: leerDatos(s.datos || []),
     faltan: [['objetivo', 'objetivo'], ['orden', 'orden del día'], ['compromisos', 'compromisos']].filter(([k]) => !s[k]).map(x => x[1]),
-    preside: /no se indica|por confirmar|ningun/i.test(preside) ? '' : preside,
+    preside, cargoPreside,
     objetivo: junta(s.objetivo),
     orden: (s.orden || []).map(sinVineta).filter(Boolean).join('\n'),
     desarrollo: junta(s.desarrollo.map(l => l.replace(/^#+\s*/, ''))),
@@ -215,7 +219,7 @@ function frasesDe(texto) {
 }
 
 /** Lo que debe resolverse: datos que faltan y dudas marcadas por la IA. "sugeridos" son valores dudosos que la IA propuso. */
-function pendientesActa(r, a, hayAsistentes, sugeridos = {}) {
+function pendientesActa(r, a, asistentes, sugeridos = {}, omitido = () => false) {
   const l = [], falta = (campo, etiqueta, tipo) => l.push({ clase: 'falta', campo, titulo: etiqueta, tipo: tipo || 'text', valor: sugeridos[campo] || '' });
   const dudas = (campo, titulo, texto, extra) => dudasDe(texto).forEach(d => l.push({ clase: 'duda', campo, titulo, frase: (d.antes + d.marca + d.despues).trim(), ...d, ...extra }));
   if (r.sinRegistro) {
@@ -224,7 +228,11 @@ function pendientesActa(r, a, hayAsistentes, sugeridos = {}) {
   }
   if (!a.dependencia) falta('dependencia', 'Dependencia'); else dudas('dependencia', 'Dependencia', a.dependencia);
   if (!a.numero) falta('numero', 'Acta No.'); else dudas('numero', 'Acta No.', a.numero);
-  if (hayAsistentes && !a.convocados.some(c => c.observacion === PRESIDE)) l.push({ clase: 'preside', titulo: 'Quién preside la reunión' });
+  const jefe = a.convocados.findIndex(esPreside), fuera = sinIncluir(asistentes, a.convocados);
+  if (asistentes.length && jefe < 0) l.push({ clase: 'preside', titulo: 'Quién preside la reunión' });
+  if (jefe >= 0 && !a.convocados[jefe].cargo) l.push({ clase: 'convocado', campo: 'cargo', i: jefe, titulo: 'Cargo de quien preside', contexto: a.convocados[jefe].nombre, valor: '' });
+  // Si se dejó por fuera a todos fue una decisión; si falta alguno, pudo registrarse después.
+  if (fuera.length < asistentes.length) for (const p of fuera) if (!omitido(p)) l.push({ clase: 'nuevo', titulo: `${p.nombre} se registró y no está en el acta`, persona: p, campo: p.nombre });
   for (const campo in SECCIONES) dudas(campo, SECCIONES[campo], a[campo]);
   a.compromisos.forEach((c, i) => ['tarea', 'responsable', 'fecha'].forEach(k => dudas(k, `Compromiso ${i + 1}: ${k}`, c[k], { i, contexto: k === 'tarea' ? '' : c.tarea })));
   return l;
@@ -286,7 +294,8 @@ function textoCompromisos(a) {
     : ['En esta reunión no se establecieron compromisos.'];
 }
 
-async function generarActa(r, a) {
+const generarActa = async (r, a) => aWord(await armarActa(r, a));
+async function armarActa(r, a) {
   const res = await fetch('plantilla/ME-SIG-F-001.docx');
   if (!res.ok) throw new Error('No se encontró la plantilla del acta.');
   const zip = await JSZip.loadAsync(await res.arrayBuffer());
@@ -328,7 +337,9 @@ async function generarActa(r, a) {
   escribir(c(2, 5), [{ t: hora12(r.horaInicial), tam: 20 }]); escribir(c(2, 7), [{ t: hora12(r.horaFinal), tam: 20 }]);
   escribir(c(4, 0), lineas(a.objetivo).map(t => ({ t, alinear: 'both' })));
 
+  // Una fila por persona. Si no hay nadie se conservan las filas en blanco de la plantilla.
   const personas = filas.slice(7, 16);
+  while (a.convocados.length && personas.length > a.convocados.length) personas.pop().remove();
   for (let i = personas.length; i < a.convocados.length; i++) {
     const n = personas[0].cloneNode(true);
     for (const e of [n, ...n.getElementsByTagName('*')]) for (const at of [...e.attributes]) if (/^(w14:|w:rsid)/.test(at.name)) e.removeAttribute(at.name);
@@ -344,8 +355,9 @@ async function generarActa(r, a) {
     ? { t: t.replace(/^TEMA:\s*/i, ''), negrilla: true, espacio: 60 } : { t, alinear: 'both', espacio: 160 }));
   escribir(c(22, 0), textoCompromisos(a).map(t => ({ t, alinear: 'both', espacio: 120 })));
 
+  encogerFinal(doc, W);
   const xml = d => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' + new XMLSerializer().serializeToString(d.documentElement);
   zip.file('word/document.xml', xml(doc)); zip.file('word/header1.xml', xml(enc));
   for (const n of Object.keys(zip.files)) if (zip.files[n].dir) delete zip.files[n];
-  return zip.generateAsync({ type: 'blob', compression: 'DEFLATE', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+  return zip;
 }

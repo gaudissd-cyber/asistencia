@@ -28,7 +28,7 @@ function avisarPendientes(l) {
     let respuesta = false;
     $('contenidoVentana').replaceChildren(icono('alerta'),
       el('h2', { id: 'tituloVentana' }, l.length === 1 ? 'Falta verificar 1 punto del acta' : `Falta verificar ${l.length} puntos del acta`),
-      el('ul', { class: 'faltantes' }, ...l.slice(0, 6).map(p => el('li', {}, el('strong', {}, p.titulo), p.frase ? ': ' + p.frase.slice(0, 110) + (p.frase.length > 110 ? '…' : '') : ' sin indicar')), l.length > 6 ? el('li', {}, `y ${l.length - 6} más`) : null),
+      el('ul', { class: 'faltantes' }, ...l.slice(0, 6).map(p => el('li', {}, el('strong', {}, p.titulo), p.clase === 'nuevo' ? '' : p.frase ? ': ' + p.frase.slice(0, 110) + (p.frase.length > 110 ? '…' : '') : ' sin indicar')), l.length > 6 ? el('li', {}, `y ${l.length - 6} más`) : null),
       el('div', { class: 'acciones' }, el('button', { type: 'button', class: 'principal', onclick: () => { cerrar(false); seccion('acta'); esperarVerificacion(); } }, 'Verificar ahora'),
         el('button', { type: 'button', class: 'secundario', onclick: () => cerrar(true) }, 'Descargar de todos modos')));
     v.addEventListener('close', () => responder(respuesta), { once: true });
@@ -50,14 +50,13 @@ for (const b of document.querySelectorAll('[data-baja]')) b.addEventListener('cl
       const r = d.reunion, a = x && x.acta, nombre = t => [t, r.fecha, nombreArchivo(r.actividad)].filter(Boolean).join(' ');
       if (que !== 'lista') {
         if (!a) throw new Error('Esta reunión todavía no tiene acta guardada.');
-        // Incluye a quienes se registraron después de guardar el acta.
-        a.convocados = armarConvocados(leerConvocados(a.convocados, x.asistentes), x.asistentes);
-        const faltan = pendientesActa(r, a, x.asistentes.length > 0);
+        const faltan = pendientesActa(r, a, x.asistentes, {}, p => omitidos(id).includes(resumen(p.nombre)));
         if (faltan.length && !await avisarPendientes(faltan)) return false;
       }
       const acta = { tipo: 'acta', r, a }, lista = { tipo: 'asistencia', r, asistentes: d.asistentes };
       if (que === 'todo') {
         if (tipo === 'pdf') descargar(await generarPdf([acta, lista]), nombre('Acta y asistencia') + '.pdf');
+        else if (tipo === 'word') descargar(await generarWordConjunto(r, a, d.asistentes), nombre('Acta y asistencia') + '.docx');
         else descargar(await generarExcelConjunto(r, a, d.asistentes), nombre('Acta y asistencia') + '.xlsx');
         return true;
       }
